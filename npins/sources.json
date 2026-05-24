@@ -1,5 +1,18 @@
 {
   "pins": {
+    "dream2nix": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "nix-community",
+        "repo": "dream2nix"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "69eb01fa0995e1e90add49d8ca5bcba213b0416f",
+      "url": "https://github.com/nix-community/dream2nix/archive/69eb01fa0995e1e90add49d8ca5bcba213b0416f.tar.gz",
+      "hash": "sha256-5FBZbbWR1Csp3Y2icfRkxMJw/a/5FGg8hCXej2//bbI="
+    },
     "flake-parts": {
       "type": "Git",
       "repository": {
