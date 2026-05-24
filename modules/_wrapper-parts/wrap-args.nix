@@ -155,19 +155,7 @@ in
     deps =
       { nixpkgs, ... }:
       {
-        inherit (nixpkgs)
-          runCommand
-          emptyDirectory
-          ;
-        wrapperTools = {
-          mkWrapper =
-            if wrapper.variant == "binary" then
-              nixpkgs.makeBinaryWrapper
-            else if wrapper.variant == "shell" then
-              nixpkgs.makeShellWrapper
-            else
-              wrapper.variant;
-        };
+        inherit (nixpkgs) runCommand;
       };
 
     wrapper.makeWrapperArgs =
@@ -215,32 +203,5 @@ in
       in
       envArgs ++ prependArgs ++ appendArgs ++ preScriptArg;
 
-    mkDerivation =
-      let
-        tools = config.deps.wrapperTools;
-        wrapExe =
-          if wrapper.variant == "binary" then
-            "makeBinaryWrapper"
-          else if wrapper.variant == "shell" then
-            "makeShellWrapper"
-          else
-            lib.getExe tools.mkWrapper;
-      in
-      {
-        src = lib.mkDefault config.deps.emptyDirectory;
-        dontUnpack = lib.mkDefault true;
-        dontConfigure = lib.mkDefault true;
-        dontBuild = lib.mkDefault true;
-
-        nativeBuildInputs = [ tools.mkWrapper ];
-
-        installPhase =
-          #sh
-          ''
-            echo arg0 "${wrapper.arg0}"
-            echo execName "${wrapper.exeName}"
-            ${wrapExe} ${wrapper.arg0} "${builtins.placeholder "out"}/bin/${wrapper.exeName}" ${lib.join " " wrapper.makeWrapperArgs}
-          '';
-      };
   };
 }

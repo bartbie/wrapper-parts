@@ -8,7 +8,6 @@ let
   inherit (lib) types;
   inherit (config) wrapper;
   inherit (wrapper) base;
-
 in
 {
   imports = [
@@ -28,6 +27,22 @@ in
     arg0 = lib.mkOption {
       type = types.nonEmptyStr;
       default = lib.getExe base;
+    };
+
+    outputsToLink = lib.mkOption {
+      type = types.listOf types.str;
+      default = [
+        "out"
+        "man"
+      ];
+      description = ''
+        Outputs of wrapper.src to symlink (via linktree) into the matching
+        outputs of this derivation. Empty list skips symlinking entirely.
+      '';
+      example = [
+        "out"
+        "man"
+      ];
     };
   };
   config = {

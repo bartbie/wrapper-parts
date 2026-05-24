@@ -13,7 +13,10 @@
     { nixpkgs, ... }:
     {
       base = nixpkgs.hello;
+      empty = nixpkgs.emptyDirectory;
     };
+
+  mkDerivation.src = config.deps.empty;
 
   wrapper = {
     # inherit (config.deps) base;
