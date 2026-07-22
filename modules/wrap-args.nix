@@ -133,8 +133,9 @@ in
         Script fragments to run before the main executable.
 
         ::: {.note}
-        This option is only used when {option}`wrapper.variant` is set to
-        `shell`.
+        Setting this under the `binary` variant is an error: that wrapper has
+        no `--run`. A store path variant receives it and has to handle
+        `--run` itself.
         :::
       '';
       default = "";
@@ -155,16 +156,8 @@ in
     };
   };
   config = {
-    deps =
-      { nixpkgs, ... }:
-      {
-        inherit (nixpkgs) runCommand;
-      };
-
     wrapper.makeWrapperArgs =
       let
-        pkgs = config.deps;
-
         mapArg' =
           name: vs:
           lib.concatStringsSep " " (
@@ -178,10 +171,12 @@ in
 
         prependArgs = mapArgs "add-flags" wrapper.args.prepend;
         appendArgs = mapArgs "append-flags" wrapper.args.append;
-        preScriptArg = lib.optionals (wrapper.variant == "shell" && wrapper.preScript != "") ([
-          "--run"
-          (pkgs.runCommand "wrapper-script-prescript-${wrapper.exeName}" { } wrapper.preScript)
-        ]);
+        # Inline so `export` reaches the wrapped program; a script file would
+        # not.
+        preScriptArg =
+          lib.throwIf (wrapper.preScript != "" && wrapper.variant == "binary")
+            ''wrapper.preScript needs wrapper.variant = "shell": the binary wrapper has no --run.''
+            (lib.optional (wrapper.preScript != "") (mapArg "run" wrapper.preScript));
 
         envArgs = lib.mapAttrsToList (
           n: v:
