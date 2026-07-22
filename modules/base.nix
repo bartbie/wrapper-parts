@@ -17,16 +17,50 @@ in
   options.wrapper = {
     base = lib.mkOption {
       type = types.package;
+      description = ''
+        The package being wrapped. Supplies the defaults for
+        {option}`wrapper.arg0` and {option}`mkDerivation.src`, so the wrapper
+        inherits both its main program and, through
+        {option}`wrapper.outputsToLink`, its outputs.
+
+        ::: {.note}
+        Defaults to `deps.base` where declared, which is the usual way to set
+        it.
+        :::
+      '';
+      example = lib.literalExpression "config.deps.base";
     };
 
     exeName = lib.mkOption {
       type = types.nonEmptyStr;
       default = config.name;
+      defaultText = lib.literalExpression "config.name";
+      description = ''
+        Name of the wrapper executable under `$out/bin`.
+
+        ::: {.note}
+        The wrapper takes precedence over a same-named binary linked in by
+        {option}`wrapper.outputsToLink`.
+        :::
+      '';
+      example = "custom-name";
     };
 
     arg0 = lib.mkOption {
       type = types.nonEmptyStr;
       default = lib.getExe base;
+      defaultText = lib.literalExpression "lib.getExe config.wrapper.base";
+      description = ''
+        The executable the wrapper ultimately runs, passed as its first
+        argument.
+
+        ::: {.note}
+        Defaulting to {option}`wrapper.base`'s main program requires
+        `meta.mainProgram` on it. Set explicitly to wrap a different binary
+        out of the same package.
+        :::
+      '';
+      example = lib.literalExpression ''lib.getExe' config.deps.base "gio"'';
     };
 
     outputsToLink = lib.mkOption {

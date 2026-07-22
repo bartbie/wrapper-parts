@@ -82,6 +82,10 @@ in
   options.wrapper = {
     env = lib.mkOption {
       default = { };
+      description = ''
+        Environment the wrapper sets up before handing off to
+        {option}`wrapper.arg0`.
+      '';
       type = types.submodule (
         { config, ... }:
         {
@@ -89,11 +93,36 @@ in
             vars = lib.mkOption {
               type = types.attrsOf EnvVarType;
               default = { };
+              description = ''
+                Environment variables to act on, keyed by variable name. The
+                action taken is per-variable; see
+                {option}`wrapper.env.vars.<name>.action`.
+              '';
+              example = lib.literalExpression ''
+                {
+                  EDITOR.value = "nvim";
+                  LD_LIBRARY_PATH = {
+                    action = "prefix";
+                    value = [ "''${pkgs.libGL}/lib" ];
+                  };
+                }
+              '';
             };
 
             prependPath = lib.mkOption {
               type = types.listOf pathType;
               default = [ ];
+              description = ''
+                Store paths to put in front of `PATH`, for wrapped programs
+                that shell out to others.
+
+                ::: {.note}
+                Compiles down to a `prefix` action on `PATH` in
+                {option}`wrapper.env.vars`, so the two conflict if both name
+                it.
+                :::
+              '';
+              example = lib.literalExpression ''[ "''${pkgs.ffmpeg}/bin" ]'';
             };
           };
           config = lib.mkIf (config.prependPath != [ ]) {
@@ -108,10 +137,23 @@ in
       prepend = lib.mkOption {
         type = types.listOf toStringType;
         default = [ ];
+        description = ''
+          Arguments placed before the user's own, for pinning defaults the
+          user can still override.
+        '';
+        example = lib.literalExpression ''[ "--config" ./config.conf ]'';
       };
       append = lib.mkOption {
         type = types.listOf toStringType;
         default = [ ];
+        description = ''
+          Arguments placed after the user's own, taking precedence wherever
+          the wrapped program lets the last flag win.
+        '';
+        example = [
+          "--name"
+          "doggo"
+        ];
       };
     };
 
@@ -153,6 +195,17 @@ in
         pathType
       ];
       default = "binary";
+      description = ''
+        Which wrapper to build. `binary` compiles a small C wrapper, `shell`
+        writes a shell script, and a store path is used as the wrapper maker
+        itself.
+
+        ::: {.note}
+        `binary` rejects a non-empty {option}`wrapper.preScript`, having no
+        `--run` to pass it to.
+        :::
+      '';
+      example = "shell";
     };
   };
   config = {
