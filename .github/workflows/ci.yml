@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        description: Ref to check out. Empty means whatever triggered the run.
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: bartbie/lix-quick-install-action@04bd7a2fd780a4d92ff837344a6f781b21fa054b # v1.1.0
+        with:
+          # Only the flake check needs them; the rest is plain nix-build.
+          lix_conf: |
+            experimental-features = nix-command flakes
+
+      # In place first: same derivations as the flake, without copying the
+      # tree into the store, so a failure shows up sooner.
+      - name: checks
+        run: nix-build --no-out-link -E 'builtins.attrValues (import ./test).checks.${builtins.currentSystem}'
+
+      # Guards the flake wiring itself; the store is warm by now.
+      - name: flake check
+        run: nix flake check
+        working-directory: test
+
+      - name: docs
+        run: nix-build --no-out-link -E '(import ./test).packages.${builtins.currentSystem}.docs'
+
+      # The dev shell ships treefmt and nixfmt, off the pinned nixpkgs.
+      - name: format
+        run: nix-shell --run 'treefmt --tree-root . --ci'
