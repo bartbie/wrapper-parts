@@ -44,22 +44,34 @@ in
 
     mkDerivation =
       let
+        src = config.mkDerivation.src;
+
+        # Linking into an output the derivation never declared leaves `$man`
+        # and friends empty. Only what src actually carries is declarable.
+        linkedOutputs = lib.filter (output: builtins.hasAttr output src) wrapper.outputsToLink;
+
         linkOutput =
-          let
-            src = config.mkDerivation.src;
-          in
           output:
-          lib.optionalString (builtins.hasAttr output src) ''
-            if [ -d "${src.${output}}" ]; then
-              echo "Symlinking ${output}"
-              linktree "${src.${output}}" "''${${output}}" || {
-                echo "Failed to symlink ${output}" >&2
-                exit 1
-              }
-            else
-              echo "Warning: ${output} output not found on wrapper.src" >&2
-            fi
-          '';
+          # A missing output is as often a typo as the ["out" "man"] default
+          # meeting a single-output package. Warn, don't fail.
+          if !(builtins.hasAttr output src) then
+            ''
+              echo "Warning: mkDerivation.src has no ${output} output, skipping" >&2
+            ''
+          else
+            ''
+              if [ -d "${src.${output}}" ]; then
+                echo "Symlinking ${output}"
+                linktree "${src.${output}}" "''${${output}}" || {
+                  echo "Failed to symlink ${output}" >&2
+                  exit 1
+                }
+              else
+                # Declared, so it has to exist; empty beats unfilled.
+                mkdir -p "''${${output}}"
+                echo "Warning: ${output} output of mkDerivation.src is not a directory, skipping" >&2
+              fi
+            '';
 
         wrapExe =
           if wrapper.variant == "binary" then
@@ -83,15 +95,21 @@ in
 
         src = lib.mkDefault wrapper.base;
 
+        outputs = lib.unique ([ "out" ] ++ linkedOutputs);
+
         installPhase =
           # sh
           ''
-            echo arg0 "${wrapper.arg0}"
-            echo execName "${wrapper.exeName}"
-            echo base "${wrapper.base}"
-            echo src $src
+            runHook preInstall
+
             ${lib.concatMapStringsSep "\n" linkOutput wrapper.outputsToLink}
+
+            # INVARIANT: wrapper beats a same-named linktree symlink.
+            # makeShellWrapper's `>` would follow it into the store.
+            rm -f "${wrapperExe}"
             ${wrapExe} ${wrapper.arg0} "${wrapperExe}" ${lib.concatStringsSep " " wrapper.makeWrapperArgs}
+
+            runHook postInstall
           '';
       };
   };

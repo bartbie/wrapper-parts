@@ -36,8 +36,16 @@ in
         "man"
       ];
       description = ''
-        Outputs of wrapper.src to symlink (via linktree) into the matching
-        outputs of this derivation. Empty list skips symlinking entirely.
+        Outputs of {option}`mkDerivation.src` (default:
+        {option}`wrapper.base`) to symlink into the matching outputs of this
+        derivation, via linktree. Empty list skips symlinking.
+
+        ::: {.note}
+        An output named here that {option}`mkDerivation.src` lacks, or whose
+        path is not a directory, is skipped with a warning in the build log.
+        Only a linktree failure aborts the build. Note the default names
+        `man`, which single-output packages will not have.
+        :::
       '';
       example = [
         "out"
