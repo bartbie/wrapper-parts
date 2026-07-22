@@ -1,0 +1,78 @@
+name: update pins
+
+on:
+  schedule:
+    - cron: 0 6 * * 1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-pins
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - uses: bartbie/lix-quick-install-action@04bd7a2fd780a4d92ff837344a6f781b21fa054b # v1.1.0
+
+      - name: update pins
+        run: nix-shell --run 'npins --directory test/npins update'
+
+      - id: diff
+        name: check for changes
+        run: |
+          if git diff --quiet test/npins/sources.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.diff.outputs.changed == 'true'
+        name: push to auto/update-pins
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B auto/update-pins
+          git add -A
+          git commit -m 'npins: update pinned inputs'
+          git push --force origin auto/update-pins
+
+  # The pins are only worth taking if the suite still passes on them.
+  gate:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: auto/update-pins
+
+  merge:
+    needs: [prepare, gate]
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: fast-forward main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin auto/update-pins:auto/update-pins
+          git merge --ff-only auto/update-pins
+          git push origin main
+          git push origin --delete auto/update-pins
