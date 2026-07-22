@@ -4,7 +4,8 @@
   ...
 }:
 let
-  wrapper-parts = import ./../../modules;
+  # Through default.nix so the suite covers the non-flake entry point.
+  wrapper-parts = (import ./../..).modules.dream2nix.default;
 in
 {
   debug = true;

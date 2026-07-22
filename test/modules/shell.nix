@@ -7,7 +7,7 @@
     }:
     {
       devShells.default = pkgs.mkShell {
-        name = "lix-quick-install-action-devshell";
+        name = "wrapper-parts-devshell";
         packages = [
           pkgs.nixfmt
           pkgs.nil
