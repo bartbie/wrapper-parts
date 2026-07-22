@@ -91,7 +91,7 @@ in
             echo base "${wrapper.base}"
             echo src $src
             ${lib.concatMapStringsSep "\n" linkOutput wrapper.outputsToLink}
-            ${wrapExe} ${wrapper.arg0} "${wrapperExe}" ${lib.join " " wrapper.makeWrapperArgs}
+            ${wrapExe} ${wrapper.arg0} "${wrapperExe}" ${lib.concatStringsSep " " wrapper.makeWrapperArgs}
           '';
       };
   };

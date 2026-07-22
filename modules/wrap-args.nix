@@ -81,16 +81,19 @@ in
 {
   options.wrapper = {
     env = lib.mkOption {
+      default = { };
       type = types.submodule (
         { config, ... }:
         {
           options = {
             vars = lib.mkOption {
               type = types.attrsOf EnvVarType;
+              default = { };
             };
 
             prependPath = lib.mkOption {
               type = types.listOf pathType;
+              default = [ ];
             };
           };
           config = lib.mkIf (config.prependPath != [ ]) {
@@ -164,7 +167,7 @@ in
 
         mapArg' =
           name: vs:
-          lib.join " " (
+          lib.concatStringsSep " " (
             [
               "--${name}"
             ]
@@ -186,7 +189,7 @@ in
             separated = mapArg' v.action [
               n
               v.separator
-              (lib.join v.separator v.value)
+              (lib.concatStringsSep v.separator (lib.flatten v.value))
             ];
             default = mapArg' v.action [
               n
