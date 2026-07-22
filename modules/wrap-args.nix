@@ -130,7 +130,7 @@ in
         Script fragments to run before the main executable.
 
         ::: {.note}
-        This option is only used when {option}`build.variant` is set to
+        This option is only used when {option}`wrapper.variant` is set to
         `shell`.
         :::
       '';

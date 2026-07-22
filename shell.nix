@@ -1,1 +1,1 @@
-(import ./.).devShells.${builtins.currentSystem}.default
+(import ./test).devShells.${builtins.currentSystem}.default

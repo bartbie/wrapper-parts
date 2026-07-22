@@ -1,14 +1,13 @@
 {
   inputs,
   lib,
-  config,
   ...
 }:
 let
-  import-tree = (inputs.import-tree.addPath ./_wrapper-parts);
-  wrapper-parts = (import-tree.withLib lib).files;
+  wrapper-parts = import ./../../modules;
 in
 {
+  debug = true;
   systems = lib.systems.flakeExposed;
 
   flake = { inherit wrapper-parts; };
@@ -21,6 +20,10 @@ in
       ...
     }:
     {
+      debug = {
+        inherit pkgs system;
+        nixpkgs = inputs.nixpkgs.legacyPackages.${system};
+      };
       _module.args = {
         pkgs = import inputs.nixpkgs { inherit system; };
       };
