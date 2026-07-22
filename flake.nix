@@ -1,11 +1,4 @@
 {
-  outputs =
-    _:
-    let
-      this = ./modules;
-    in
-    {
-      modules.dream2nix.default = this;
-      modules.dream2nix.wrapper-parts = this;
-    };
+  description = "dream2nix modules for building wrapper derivations";
+  outputs = _: import ./.;
 }
