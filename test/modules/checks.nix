@@ -15,6 +15,22 @@
           ${script}
           touch "$out"
         '';
+
+      manoEnv = pkgs.buildEnv {
+        name = "mano-env";
+        paths = [ packages.mano ];
+      };
+
+      swappedBase = import ./_bases.nix {
+        inherit pkgs;
+        name = "mano-swapped";
+        greeting = "swapped";
+      };
+
+      swapped =
+        (packages.mano.extendModules {
+          modules = [ { wrapper.base = swappedBase; } ];
+        }).config.public;
     in
     {
       checks = {
@@ -43,6 +59,57 @@
           grep -q '^prescript ran$' stderr.txt
           echo "$env" | grep -q '^WRAPPER_PARTS_TEST=yes$'
           echo "$env" | grep -q "^PATH=${packages.shalom.passthru.unwrapped}/bin:"
+        '';
+
+        # multi-output base: outputsToLink has to reach outputs, and outputs
+        # meta.outputsToInstall, or buildEnv asks for a name that is not there
+        multi-output = check "multi-output" ''
+          outputs="${toString packages.mano.outputs}"
+          [ "$outputs" = "out man" ] || {
+            echo "wrapper declares outputs '$outputs', expected 'out man'" >&2
+            exit 1
+          }
+
+          install="${toString packages.mano.meta.outputsToInstall}"
+          [ "$install" = "$outputs" ] || {
+            echo "meta.outputsToInstall is '$install', expected '$outputs'" >&2
+            exit 1
+          }
+
+          [ -L "${packages.mano.man}/share/man/man1/mano-base.1" ] || {
+            echo "man output was not symlinked in by linktree" >&2
+            exit 1
+          }
+
+          [ -e "${manoEnv}/bin/mano" ]
+          [ -e "${manoEnv}/share/man/man1/mano-base.1" ]
+          "${packages.mano}/bin/mano" | grep -qx 'mano --wrapped'
+        '';
+
+        # the base swapped from outside the package definition: arg0, the
+        # linked-in outputs and passthru.unwrapped all follow it
+        override = check "override" ''
+          "${swapped}/bin/mano" | grep -qx 'swapped --wrapped'
+
+          [ -L "${swapped}/bin/mano-swapped" ] || {
+            echo "the new base's out was not linked in" >&2
+            exit 1
+          }
+          [ ! -e "${swapped}/bin/mano-base" ] || {
+            echo "the original base is still linked in" >&2
+            exit 1
+          }
+          [ -L "${swapped.man}/share/man/man1/mano-swapped.1" ] || {
+            echo "the new base's man was not linked in" >&2
+            exit 1
+          }
+
+          [ "${swapped.passthru.unwrapped}" = "${swappedBase}" ] || {
+            echo "passthru.unwrapped still points at the original base" >&2
+            exit 1
+          }
+
+          "${packages.mano}/bin/mano" | grep -qx 'mano --wrapped'
         '';
       };
     };
