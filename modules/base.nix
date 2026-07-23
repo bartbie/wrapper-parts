@@ -91,7 +91,6 @@ in
     public.passthru.unwrapped = config.mkDerivation.passthru.unwrapped;
     mkDerivation = lib.mkMerge [
       {
-        passthru = base.passthru or { };
         meta = base.meta or { };
       }
       {
@@ -103,6 +102,9 @@ in
       {
         meta.mainProgram = wrapper.exeName;
         meta.name = "${config.name}-${config.version}";
+        # base's list names its own outputs, which are not ours. Everything
+        # linked in is declared, so the declared set is the installable one.
+        meta.outputsToInstall = config.mkDerivation.outputs;
       }
     ];
     wrapper = {

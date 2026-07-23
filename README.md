@@ -68,6 +68,21 @@ All under `wrapper.`:
 
 An entry in `outputsToLink` that the src lacks is skipped with a warning, not an
 error - the default names `man`, which single-output packages will not have.
+Whatever is left drives the wrapper's own `outputs` and `meta.outputsToInstall`.
+
+## Extra modules
+
+Beside the default set, imported per package that wants them:
+
+```nix
+modules = [
+  wrapper-parts.modules.dream2nix.default
+  wrapper-parts.modules.dream2nix.base-passthru
+];
+```
+
+`base-passthru` serves the base's `passthru` attributes from the wrapper itself.
+Off by default, since `passthru.unwrapped` already reaches them.
 
 ## Tests and docs
 

@@ -7,5 +7,8 @@ in
   modules.dream2nix = {
     default = this;
     wrapper-parts = this;
+
+    # Additions to the default set, imported per package that wants them.
+    base-passthru = ./modules/extras/base-passthru.nix;
   };
 }
