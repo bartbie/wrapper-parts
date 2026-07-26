@@ -10,5 +10,6 @@ in
 
     # Additions to the default set, imported per package that wants them.
     base-passthru = ./modules/extras/base-passthru.nix;
+    inherit-version = ./modules/extras/inherit-version.nix;
   };
 }
